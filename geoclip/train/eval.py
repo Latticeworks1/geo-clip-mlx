@@ -23,7 +23,8 @@ def eval_images(val_dataloader, model, device="cpu"):
     preds = []
     targets = []
 
-    gps_gallery = model.gps_gallery
+    # Use cached features if available, otherwise use gallery on correct device
+    gps_gallery = model.gps_gallery.cpu() if hasattr(model.gps_gallery, 'cpu') else model.gps_gallery
 
     with torch.no_grad():
         for imgs, labels in tqdm(val_dataloader, desc="Evaluating"):
@@ -31,12 +32,22 @@ def eval_images(val_dataloader, model, device="cpu"):
             imgs = imgs.to(device)
 
             # Get predictions (probabilities for each location based on similarity)
-            logits_per_image = model(imgs, gps_gallery)
+            # Use cached features if available for efficiency
+            if hasattr(model, 'gps_gallery_features') and model.gps_gallery_features is not None:
+                import torch.nn.functional as F
+                image_features = model.image_encoder(imgs)
+                image_features = F.normalize(image_features, dim=1)
+                logit_scale = model.logit_scale.exp()
+                logits_per_image = logit_scale * (image_features @ model.gps_gallery_features.t())
+            else:
+                # Gallery is now a buffer, so it's automatically on the right device
+                logits_per_image = model(imgs, model.gps_gallery)
+
             probs = logits_per_image.softmax(dim=-1)
-            
+
             # Predict gps location with the highest probability (index)
             outs = torch.argmax(probs, dim=-1).detach().cpu().numpy()
-            
+
             preds.append(outs)
             targets.append(labels)
 
