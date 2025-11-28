@@ -1,18 +1,26 @@
 import numpy as np
-import torch
+try:
+    import mlx.core as mx
+    MLX_AVAILABLE = True
+except ImportError:
+    MLX_AVAILABLE = False
 
+import torch
 from torch import Tensor
 
 
-def sample_b(sigma: float, size: tuple) -> Tensor:
-    r"""Matrix of size :attr:`size` sampled from from :math:`\mathcal{N}(0, \sigma^2)`
+def sample_b(sigma: float, size: tuple, backend='torch') -> Tensor:
+    r"""Matrix of size :attr:`size` sampled from :math:`\mathcal{N}(0, \sigma^2)`
 
     Args:
         sigma (float): standard deviation
         size (tuple): size of the matrix sampled
+        backend (str): 'torch' or 'mlx'
 
     See :class:`~rff.layers.GaussianEncoding` for more details
     """
+    if backend == 'mlx' and MLX_AVAILABLE:
+        return mx.random.normal(size) * sigma
     return torch.randn(size) * sigma
 
 
@@ -35,6 +43,12 @@ def gaussian_encoding(
     return torch.cat((torch.cos(vp), torch.sin(vp)), dim=-1)
 
 
+def gaussian_encoding_mlx(v, b):
+    r"""MLX version of gaussian_encoding"""
+    vp = 2 * np.pi * v @ b.T
+    return mx.concatenate([mx.cos(vp), mx.sin(vp)], axis=-1)
+
+
 @torch.jit.script
 def basic_encoding(
         v: Tensor) -> Tensor:
@@ -52,6 +66,12 @@ def basic_encoding(
     return torch.cat((torch.cos(vp), torch.sin(vp)), dim=-1)
 
 
+def basic_encoding_mlx(v):
+    r"""MLX version of basic_encoding"""
+    vp = 2 * np.pi * v
+    return mx.concatenate([mx.cos(vp), mx.sin(vp)], axis=-1)
+
+
 @torch.jit.script
 def positional_encoding(
         v: Tensor,
@@ -63,7 +83,7 @@ def positional_encoding(
     Args:
         v (Tensor): input tensor of shape :math:`(N, *, \text{input_size})`
         sigma (float): constant chosen based upon the domain of :attr:`v`
-        m (int): [description]
+        m (int): number of frequency bands
 
     Returns:
         Tensor: mapped tensor of shape :math:`(N, *, 2 \cdot m \cdot \text{input_size})`
@@ -75,3 +95,12 @@ def positional_encoding(
     vp = coeffs * torch.unsqueeze(v, -1)
     vp_cat = torch.cat((torch.cos(vp), torch.sin(vp)), dim=-1)
     return vp_cat.flatten(-2, -1)
+
+
+def positional_encoding_mlx(v, sigma: float, m: int):
+    r"""MLX version of positional_encoding"""
+    j = mx.arange(m)
+    coeffs = 2 * np.pi * sigma ** (j / m)
+    vp = coeffs * mx.expand_dims(v, -1)
+    vp_cat = mx.concatenate([mx.cos(vp), mx.sin(vp)], axis=-1)
+    return vp_cat.reshape(vp_cat.shape[0], -1)

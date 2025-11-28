@@ -23,20 +23,45 @@ Similarly to OpenAI's CLIP, GeoCLIP is trained contrastively by matching Image-G
 
 _🚧 Repo Under Construction 🔨_
 
-## 📎 Getting Started: API
+## 📎 Getting Started: Installation
 
-You can install GeoCLIP's module using pip:
+### Recommended: Automated Setup (Clean Environment)
+
+For the best experience with zero dependency conflicts:
+
+```bash
+git clone https://github.com/VicenteVivan/geo-clip
+cd geo-clip
+bash setup_env.sh
+conda activate geoclip
+```
+
+This creates a clean conda environment with MLX support on Apple Silicon.
+
+Or using Make:
+```bash
+make setup
+conda activate geoclip
+```
+
+### Alternative: Install from PyPI
 
 ```
 pip install geoclip
 ```
 
-or directly from source:
+### Alternative: Install from Source
 
 ```
 git clone https://github.com/VicenteVivan/geo-clip
 cd geo-clip
-python setup.py install
+pip install -r requirements.txt
+pip install -e .
+```
+
+**Note**: MLX support (Apple Silicon only):
+```bash
+pip install -r requirements-mlx.txt
 ```
 
 ## 🗺️📍 Worldwide Image Geolocalization

@@ -1,0 +1,2 @@
+# Optional MLX requirements for Apple Silicon acceleration
+mlx>=0.20.0
